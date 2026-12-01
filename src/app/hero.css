@@ -1,0 +1,70 @@
+/* ---------- Hero intro: "METADE HOMEM, METADE LOBO" ----------
+   CSS so it runs from first paint, before hydration. html[data-pack="1"] =
+   first visit of the session (inline script in layout.tsx). The two halves of
+   the symbol are drawn apart, slide together, the split line lights red,
+   grows, and the black curtain opens from it. Later visits: one plain fade.
+   --k scales all timing (mobile ≈ 25% faster). Total ≤ 2s. */
+:root { --k: 1; --cut: cubic-bezier(0.7, 0, 0.2, 1); }
+@media (max-width: 767px) { :root { --k: 0.75; } }
+
+.pack-intro { display: none; }
+html[data-pack="1"] .pack-intro { display: block; position: fixed; inset: 0; z-index: 95; pointer-events: none; }
+html[data-pack="done"] .pack-intro { display: none; }
+
+/* curtain: two black panels that open from the centre line */
+.pack-curtain { position: absolute; top: 0; bottom: 0; width: 50.5%; background: var(--ink); }
+.pack-curtain.l { left: 0; animation: curtain-l calc(0.55s * var(--k)) var(--cut) calc(1.25s * var(--k)) both; }
+.pack-curtain.r { right: 0; animation: curtain-r calc(0.55s * var(--k)) var(--cut) calc(1.25s * var(--k)) both; }
+@keyframes curtain-l { to { transform: translateX(-101%); } }
+@keyframes curtain-r { to { transform: translateX(101%); } }
+
+/* the symbol halves */
+.pack-mark {
+  position: absolute; left: 50%; top: 50%; width: min(34vw, 220px); aspect-ratio: 1116 / 1448;
+  translate: -50% -50%; color: var(--paper);
+  animation: fade-out calc(0.25s * var(--k)) ease-out calc(1.15s * var(--k)) both;
+}
+.pack-mark svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.pack-mark .man { animation: slide-man calc(0.5s * var(--k)) var(--cut) calc(0.45s * var(--k)) both; }
+.pack-mark .wolf { animation: slide-wolf calc(0.5s * var(--k)) var(--cut) calc(0.45s * var(--k)) both; }
+@keyframes slide-man { from { transform: translateX(-38%); } }
+@keyframes slide-wolf { from { transform: translateX(38%); } }
+.half-stroke { stroke-dasharray: 1; animation: draw-half calc(0.55s * var(--k)) var(--ease) both; }
+@keyframes draw-half { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+.pack-mark .half-fill { animation: fade-in calc(0.3s * var(--k)) ease-out calc(0.6s * var(--k)) both; }
+
+/* the split line: lights red at the join, then grows into the hero divider */
+.pack-line {
+  position: absolute; left: 50%; top: 0; bottom: 0; width: 3px; margin-left: -1.5px;
+  background: var(--red); transform-origin: center;
+  animation: line-on calc(0.4s * var(--k)) var(--cut) calc(0.9s * var(--k)) both,
+             fade-out calc(0.3s * var(--k)) ease-out calc(1.55s * var(--k)) both;
+}
+@keyframes line-on { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+@keyframes fade-out { to { opacity: 0; } }
+@keyframes fade-in { from { opacity: 0; } }
+
+/* ---------- Hero content ---------- */
+/* title: vertical cut reveal, line by line; the keyword turns red last */
+.cut-word {
+  display: inline-block; overflow: hidden; vertical-align: bottom; white-space: nowrap;
+  margin-top: -0.22em; padding: 0.22em 0.18em 0.04em 0;
+}
+.cut-word:last-child { padding-right: 0; }
+.cut-char { display: inline-block; }
+html[data-pack="1"] .cut-char { animation: cut-up calc(0.45s * var(--k)) var(--cut) calc(var(--at) * var(--k) * 1s) both; }
+@keyframes cut-up { from { transform: translateY(108%); } }
+.kw-led { position: absolute; left: 0; bottom: 0.04em; white-space: nowrap; color: var(--red-hot); }
+html[data-pack="1"] .kw-led { animation: fade-in calc(0.4s * var(--k)) ease-out calc(var(--at) * var(--k) * 1s) both; }
+
+/* photo frame: opens from the centre line with a slight zoom-out */
+html[data-pack="1"] .hx-frame { animation: frame-open calc(0.6s * var(--k)) var(--cut) calc(1.35s * var(--k)) both; }
+@keyframes frame-open { from { clip-path: inset(0 49.6% 0 49.6%); } to { clip-path: inset(0 0 0 0); } }
+html[data-pack="1"] .hx-frame img { animation: zoom-out calc(0.9s * var(--k)) var(--ease) calc(1.35s * var(--k)) both; }
+@keyframes zoom-out { from { transform: scale(1.1); } }
+
+html[data-pack="1"] .hx-up { animation: hx-rise calc(0.5s * var(--k)) var(--ease) calc(var(--at) * var(--k) * 1s) both; }
+@keyframes hx-rise { from { opacity: 0; transform: translateY(14px); } }
+html[data-pack="1"] .hx-divider { animation: line-on calc(0.5s * var(--k)) var(--cut) calc(1.2s * var(--k)) both; }
+
+html:not([data-pack]) .hero-body { animation: fade-in 0.6s ease-out both; }

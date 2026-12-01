@@ -1,0 +1,182 @@
+@import "tailwindcss";
+
+/* Alcateia, "linha do corte": near-black, the façade red used with intent,
+   off-white type. The red split line of the symbol runs through the page. */
+:root {
+  --ink: #090909;
+  --ink-2: #111111;
+  --ink-3: #1b1b1b;
+  --red: #b30b05; /* measured on the façade */
+  --red-hot: #d3130b;
+  --red-deep: #7d0703;
+  --red-ink: #a00a04; /* red for type on light backgrounds */
+  --red-label: #ef3b2d; /* small red type on ink: 5:1 */
+  --paper: #f2f2f2;
+  --paper-2: #e7e5e3;
+  --mist: #9b9b9b;
+  --rule: #262626;
+  --rule-light: #d4d1ce;
+  --wa: #25d366;
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@theme inline {
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-ink-3: var(--ink-3);
+  --color-red: var(--red);
+  --color-red-hot: var(--red-hot);
+  --color-red-deep: var(--red-deep);
+  --color-red-ink: var(--red-ink);
+  --color-red-label: var(--red-label);
+  --color-paper: var(--paper);
+  --color-paper-2: var(--paper-2);
+  --color-mist: var(--mist);
+  --color-rule: var(--rule);
+  --color-rule-light: var(--rule-light);
+  --font-sans: var(--font-archivo);
+  --font-display: var(--font-anton);
+  --font-cond: var(--font-barlow);
+}
+
+html { color-scheme: dark; scrollbar-color: var(--ink-3) var(--ink); }
+html.lenis, html.lenis body { height: auto; }
+.lenis.lenis-smooth { scroll-behavior: auto !important; }
+
+body {
+  background: var(--ink);
+  color: var(--paper);
+  font-family: var(--font-archivo), system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+p, li, dd { text-wrap: pretty; }
+::selection { background: var(--red); color: var(--paper); }
+:focus-visible { outline: 2px solid var(--red-hot); outline-offset: 3px; }
+
+/* Display: heavy condensed caps. */
+.display {
+  font-family: var(--font-anton), sans-serif;
+  font-weight: 400;
+  text-transform: uppercase;
+  letter-spacing: 0.005em;
+  line-height: 0.9;
+  text-wrap: balance;
+}
+/* Small tracked condensed caps for labels and numbers. */
+.label {
+  font-family: var(--font-barlow), sans-serif;
+  font-size: 0.82rem;
+  font-weight: 600;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+}
+
+/* Photographic grain, light. */
+.grain::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image: url("/images/grain.webp");
+  background-size: 160px;
+  mix-blend-mode: overlay;
+  opacity: 0.16;
+}
+/* One colour treatment for every photo: deeper blacks, richer reds. */
+.photo { filter: contrast(1.06) saturate(1.05); }
+
+/* The red split line. */
+.cut-line { background: var(--red); }
+
+.placeholder-slot {
+  color: inherit;
+  border: 1px dashed currentColor;
+  padding: 0.05em 0.45em;
+  border-radius: 3px;
+  opacity: 0.75;
+}
+
+/* ---------- Buttons: a red fill cuts in from the left on hover ---------- */
+.btn-cut {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: 2px;
+  transition: color 0.35s var(--ease);
+}
+.btn-cut::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  clip-path: inset(0 100% 0 0);
+  transition: clip-path 0.55s var(--ease);
+}
+@media (hover: hover) {
+  .btn-cut:hover::before { clip-path: inset(0 0 0 0); }
+}
+.btn-red { background: var(--red); color: var(--paper); }
+.btn-red::before { background: var(--red-deep); }
+.btn-ghost { color: currentColor; box-shadow: inset 0 0 0 1px currentColor; }
+.btn-ghost::before { background: var(--red); }
+@media (hover: hover) { .btn-ghost:hover { color: var(--paper); box-shadow: inset 0 0 0 1px var(--red); } }
+
+.fab {
+  background: var(--wa);
+  color: #fff;
+  box-shadow: 0 14px 30px -8px rgb(0 0 0 / 0.85), 0 4px 12px -4px rgb(0 0 0 / 0.6);
+}
+
+/* Custom cursor (desktop mouse only). */
+.cursor-dot {
+  display: grid;
+  place-items: center;
+  width: 84px;
+  height: 84px;
+  margin: -42px 0 0 -42px;
+  border-radius: 999px;
+  background: var(--red);
+  color: var(--paper);
+  font-family: var(--font-barlow), sans-serif;
+  font-size: 0.85rem;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+
+/* Services: the red line drawn under a row on hover. */
+.service-row .underline-draw {
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.6s var(--ease);
+}
+@media (hover: hover) {
+  .service-row:hover .underline-draw { transform: scaleX(1); }
+}
+
+/* Gallery (lightbox grid from ./components/gallery.tsx). */
+.works { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.25rem 0.75rem; }
+@media (min-width: 1024px) {
+  .works { grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 1.5rem; align-items: start; }
+  .works-item:nth-child(1) { grid-column: 1 / 6; }
+  .works-item:nth-child(2) { grid-column: 6 / 9; margin-top: 8rem; }
+  .works-item:nth-child(3) { grid-column: 9 / 12; margin-top: 2rem; }
+  .works-item:nth-child(4) { grid-column: 3 / 6; margin-top: -6rem; }
+  .works-item:nth-child(5) { grid-column: 7 / 10; margin-top: 3rem; }
+}
+@media (max-width: 1023px) { .works-item:nth-child(even) { margin-top: 2.5rem; } }
+.works-item { display: flex; flex-direction: column; gap: 0.6rem; min-width: 0; }
+.works-thumb { position: relative; display: block; width: 100%; aspect-ratio: 4 / 5; overflow: hidden; background: var(--ink-3); cursor: zoom-in; }
+.works-item:nth-child(1) .works-thumb { aspect-ratio: 3 / 4; }
+.works-shade { position: absolute; inset: 0; background: rgb(9 9 9 / 0.25); opacity: 0; transition: opacity 0.4s ease-out; pointer-events: none; }
+@media (hover: hover) { .works-thumb:hover .works-shade { opacity: 1; } }
+.works-caption { font-family: var(--font-barlow), sans-serif; font-size: 0.85rem; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: var(--mist); }
+.works-reel { display: none; }
+.viewer-btn { background: rgb(242 242 242 / 0.12); color: var(--paper); transition: background-color 150ms ease-out; }
+.viewer-btn:hover { background: rgb(242 242 242 / 0.22); }
+
+.map-frame { border: 1px solid var(--rule); overflow: hidden; background: var(--ink-3); }
+.map-frame iframe { filter: grayscale(1) invert(0.92) contrast(0.9); }
+
+/* Marquee track (ScrollMarquee). */
+.marquee { background: var(--ink); }
