@@ -7,9 +7,9 @@ import { Lockup } from "./brand";
 import { EASE } from "./motion";
 
 const NAV = [
+  { href: "#cortes", label: "Cortes" },
   { href: "#casa", label: "A casa" },
   { href: "#servicos", label: "Serviços" },
-  { href: "#resultados", label: "Resultados" },
   { href: "#avaliacoes", label: "Avaliações" },
   { href: "#onde", label: "Como chegar" },
 ];

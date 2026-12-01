@@ -154,24 +154,49 @@ p, li, dd { text-wrap: pretty; }
   .service-row:hover .underline-draw { transform: scaleX(1); }
 }
 
-/* Gallery (lightbox grid from ./components/gallery.tsx). */
-.works { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.25rem 0.75rem; }
-@media (min-width: 1024px) {
-  .works { grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 1.5rem; align-items: start; }
-  .works-item:nth-child(1) { grid-column: 1 / 6; }
-  .works-item:nth-child(2) { grid-column: 6 / 9; margin-top: 8rem; }
-  .works-item:nth-child(3) { grid-column: 9 / 12; margin-top: 2rem; }
-  .works-item:nth-child(4) { grid-column: 3 / 6; margin-top: -6rem; }
-  .works-item:nth-child(5) { grid-column: 7 / 10; margin-top: 3rem; }
+/* Cuts (./components/cuts.tsx, hero.tsx). Photos carry a baked colour treatment. */
+.cut-frame { position: relative; display: block; overflow: hidden; background: var(--ink-3); cursor: zoom-in; }
+.cut-frame img { transition: transform 0.7s var(--ease); }
+.cut-line { position: absolute; inset: auto 0 0 0; height: 3px; background: var(--red); transform: scaleX(0); transform-origin: left; transition: transform 0.6s var(--ease); }
+@media (hover: hover) {
+  .cut-frame:hover img { transform: scale(1.035); }
+  .cut-frame:hover .cut-line { transform: scaleX(1); }
 }
-@media (max-width: 1023px) { .works-item:nth-child(even) { margin-top: 2.5rem; } }
-.works-item { display: flex; flex-direction: column; gap: 0.6rem; min-width: 0; }
-.works-thumb { position: relative; display: block; width: 100%; aspect-ratio: 4 / 5; overflow: hidden; background: var(--ink-3); cursor: zoom-in; }
-.works-item:nth-child(1) .works-thumb { aspect-ratio: 3 / 4; }
-.works-shade { position: absolute; inset: 0; background: rgb(9 9 9 / 0.25); opacity: 0; transition: opacity 0.4s ease-out; pointer-events: none; }
-@media (hover: hover) { .works-thumb:hover .works-shade { opacity: 1; } }
-.works-caption { font-family: var(--font-barlow), sans-serif; font-size: 0.85rem; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: var(--mist); }
-.works-reel { display: none; }
+.chip {
+  isolation: isolate;
+  display: inline-flex; align-items: center; min-height: 2.75rem; padding: 0 1.1rem;
+  border: 1px solid var(--rule);
+  font-family: var(--font-barlow), sans-serif; font-size: 0.85rem; font-weight: 700;
+  letter-spacing: 0.16em; text-transform: uppercase;
+  transition: color 0.2s ease-out, border-color 0.2s ease-out;
+}
+.chip[aria-pressed="true"] { border-color: var(--red); }
+.no-scrollbar { scrollbar-width: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; }
+
+/* Hero stack: crossfade, the incoming cut settles from a slight zoom. */
+.hero-cut { opacity: 0; transform: scale(1.08); transition: opacity 1.2s var(--ease), transform 0s linear 1.2s; }
+.hero-cut.is-on { opacity: 1; transform: scale(1); transition: opacity 1.2s var(--ease), transform 6.5s cubic-bezier(0.25, 0.1, 0.25, 1); }
+.hero-pick { outline: 1px solid rgb(242 242 242 / 0.35); outline-offset: -1px; opacity: 0.6; transition: opacity 0.3s ease-out; }
+.hero-pick:hover, .hero-pick.is-on { opacity: 1; }
+.hero-pick.is-on { outline: 2px solid var(--red); outline-offset: -2px; }
+.hero-pick-timer { position: absolute; inset: auto 0 0 0; height: 3px; background: var(--red); transform-origin: left; animation: pick-timer linear both; }
+@keyframes pick-timer { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+.hero-caption { animation: caption-in 0.6s var(--ease) both; }
+@keyframes caption-in { from { opacity: 0; transform: translateY(6px); } }
+
+/* Thumbnail ribbon */
+.cut-reel { display: flex; width: max-content; animation: reel 80s linear infinite; }
+.cut-thumb { width: 7.5rem; aspect-ratio: 4 / 5; }
+@media (min-width: 1024px) { .cut-thumb { width: 11rem; } }
+@keyframes reel { to { transform: translateX(calc(-50% - 0.5rem)); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-cut, .hero-cut.is-on { transform: none; transition: opacity 0.4s ease-out; }
+  .hero-caption { animation: none; }
+  .cut-reel { animation: none; }
+}
+
 .viewer-btn { background: rgb(242 242 242 / 0.12); color: var(--paper); transition: background-color 150ms ease-out; }
 .viewer-btn:hover { background: rgb(242 242 242 / 0.22); }
 
@@ -180,3 +205,13 @@ p, li, dd { text-wrap: pretty; }
 
 /* Marquee track (ScrollMarquee). */
 .marquee { background: var(--ink); }
+
+/* Services: the hovered service's cut, revealed bottom-up in the sticky column. */
+.service-peek { clip-path: inset(100% 0 0 0); transition: clip-path 0.55s var(--ease); }
+.service-peek.is-on { clip-path: inset(0 0 0 0); }
+@media (prefers-reduced-motion: reduce) { .service-peek { transition: none; } }
+
+/* Focus inside clipped frames: draw the ring inward so the clip never hides it. */
+.cut-frame:focus-visible { outline: 2px solid var(--paper); outline-offset: -4px; }
+.hero-pick:focus-visible { outline: 2px solid var(--paper); outline-offset: -2px; opacity: 1; }
+.chip:focus-visible { outline-offset: 2px; }

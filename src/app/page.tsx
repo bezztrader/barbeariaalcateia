@@ -1,11 +1,11 @@
 import { Lockup } from "@/components/brand";
 import { ContactDock, InstagramButton } from "@/components/cta";
-import { type Work, WorkGallery } from "@/components/gallery";
+import { CutReel, CutsShowcase } from "@/components/cuts";
 import { Header } from "@/components/header";
 import { Hero } from "@/components/hero";
 import { PhoneIcon, WhatsAppIcon } from "@/components/icons";
 import { Manifesto } from "@/components/manifesto";
-import { CustomCursor, ReadingProgress, Reveal, ScrollMarquee, SplitTitle } from "@/components/motion";
+import { CustomCursor, ReadingProgress, ScrollMarquee } from "@/components/motion";
 import { FinalCTA, House, Location, Reviews, Services } from "@/components/sections";
 import { RATINGS } from "@/lib/ratings";
 import { ADDRESS, BOOKSY_URL, HOURS, INSTAGRAM_URL, MAPS_URL, PHONE_DISPLAY, PHONE_TEL, SINCE, SITE_URL, WHATSAPP_URL } from "@/lib/site";
@@ -45,15 +45,6 @@ const jsonLd = {
   },
 };
 
-// Only the shop's own photos. Instagram files are 480–512px wide: kept at or under that size.
-const CUTS: Work[] = [
-  { id: "barba", src: "/images/alcateia-site-corte-barba-crop.webp", alt: "Cliente com barba desenhada e degradê, parede de tijolo vermelho ao fundo", caption: "Barba no desenho", width: 1000, height: 1290 },
-  { id: "degrade", src: "/images/alcateia-ig-04-corte-degrade-barba.jpg", alt: "Cliente de perfil com degradê baixo e barba feita", caption: "Degradê e barba", width: 480, height: 640 },
-  { id: "infantil", src: "/images/alcateia-ig-10-corte-infantil.jpg", alt: "Menino com corte degradê, de perfil", caption: "Corte infantil", width: 512, height: 640 },
-  { id: "grisalho", src: "/images/alcateia-ig-08-corte-barba-grisalho.jpg", alt: "Cliente grisalho com cabelo e barba alinhados", caption: "Cabelo e barba", width: 512, height: 640 },
-  { id: "andamento", src: "/images/alcateia-ig-12-capa-corte-em-andamento.jpg", alt: "Barbeiro trabalhando num corte em andamento", caption: "Na cadeira", width: 360, height: 640 },
-];
-
 export default function Home() {
   return (
     <>
@@ -69,28 +60,10 @@ export default function Home() {
         <Hero />
         <ScrollMarquee items={["Corte", "Barba", "Corte infantil", `Desde ${SINCE}`, "Entre para a Alcateia"]} />
         <Manifesto />
+        <CutsShowcase />
+        <CutReel />
         <House />
         <Services />
-
-        <section id="resultados" aria-labelledby="resultados-title" className="relative bg-ink">
-          <div className="mx-auto max-w-[92rem] px-5 py-28 sm:px-10 lg:py-40">
-            <div className="mb-16 grid gap-8 lg:grid-cols-12 lg:items-end">
-              <div className="lg:col-span-7">
-                <p className="label flex items-center gap-3 text-mist">
-                  <span className="text-red-label">04</span>
-                  <span aria-hidden="true" className="h-px w-8 bg-current" />
-                  <span>Resultados</span>
-                </p>
-                <SplitTitle id="resultados-title" text="Feito na *cadeira.*" accent="text-red-hot" className="mt-6 text-[clamp(3rem,8.5vw,7.5rem)] text-paper" />
-              </div>
-              <Reveal className="flex flex-col items-start gap-4 lg:col-span-4 lg:col-start-9">
-                <p className="text-lg text-paper/75">Cliente de verdade, corte de verdade. Toque numa foto pra ver grande.</p>
-                <InstagramButton className="text-paper" />
-              </Reveal>
-            </div>
-            <WorkGallery works={CUTS} />
-          </div>
-        </section>
 
         <Reviews />
         <Location />

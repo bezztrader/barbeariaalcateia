@@ -2,7 +2,8 @@
 
 import { animate, motion, useInView, useReducedMotion } from "motion/react";
 import Image from "next/image";
-import { type ReactNode, useEffect, useRef } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
+import { cutById } from "@/lib/cuts";
 import { formatDate, formatScore, RATINGS, REVIEWS } from "@/lib/ratings";
 import { ADDRESS, BOOKSY_URL, HOURS, MAPS_EMBED_URL, MAPS_URL, SERVICES, SINCE } from "@/lib/site";
 import { AlcateiaSymbol } from "./brand";
@@ -38,14 +39,14 @@ const PERKS: { icon: ReactNode; text: string }[] = [
   { icon: <ChatIcon className="size-7" />, text: "Resenha boa, sempre" },
 ];
 
-/** 02 · A casa / Os irmãos */
+/** 03 · A casa / Os irmãos */
 export function House() {
   return (
     <section id="casa" aria-labelledby="casa-title" className="relative bg-paper text-ink">
       <div className="mx-auto max-w-[92rem] px-5 py-28 sm:px-10 lg:py-40">
         <div className="grid gap-14 lg:grid-cols-12">
           <div className="lg:col-span-6">
-            <Heading n="02" label="A casa" id="casa-title" text="Coisa de *família.*" tone="light" />
+            <Heading n="03" label="A casa" id="casa-title" text="Coisa de *família.*" tone="light" />
             <Reveal as="p" className="mt-8 max-w-[46ch] text-lg leading-relaxed text-ink/80">
               A Alcateia é tocada pelos irmãos Éverton, o Tom, e Érika. Desde {SINCE} na Freguesia, com a mesma regra: aqui você é
               chamado pelo nome e sai do jeito que pediu.
@@ -64,7 +65,7 @@ export function House() {
           </div>
           <div className="relative grid grid-cols-6 gap-4 lg:col-span-5 lg:col-start-8">
             <MaskImage className="photo grain relative col-span-6 aspect-[3/4]">
-              <Image src="/images/alcateia-site-erika-atendendo.webp" alt="Érika cortando o cabelo de um cliente na Alcateia" fill sizes="(min-width:1024px) 38vw, 92vw" className="object-cover object-[50%_30%]" />
+              <Image src="/images/alcateia-site-equipe-tom-erika.webp" alt="Tom e Érika, os irmãos que comandam a Barbearia Alcateia, na loja da Freguesia" fill sizes="(min-width:1024px) 38vw, 92vw" className="object-cover object-[50%_35%]" />
             </MaskImage>
             <MaskImage className="photo relative col-span-3 -mt-24 aspect-[9/16] border-4 border-paper" delay={0.1}>
               <Image src="/images/alcateia-ig-03-capa-equipe-cafezinho.jpg" alt="Tom oferecendo um cafezinho, com Érika ao fundo" fill sizes="(min-width:1024px) 180px, 45vw" className="object-cover" />
@@ -92,15 +93,20 @@ export function House() {
   );
 }
 
-/** 03 · Serviços: editorial list, no prices. */
+/**
+ * 04 · Serviços: editorial list, no prices. Each service shows a cut: on
+ * desktop in the sticky column when its row is hovered or focused, on phones
+ * and tablets as a thumbnail in the row.
+ */
 export function Services() {
   const mobile = useIsMobile();
+  const [shown, setShown] = useState<number | null>(null);
   return (
     <section id="servicos" aria-labelledby="servicos-title" className="relative bg-ink">
       <div className="mx-auto grid max-w-[92rem] gap-14 px-5 py-28 sm:px-10 lg:grid-cols-12 lg:py-40">
         <div className="lg:col-span-5">
           <div className="lg:sticky lg:top-32">
-            <Heading n="03" label="Serviços" id="servicos-title" text="O que sai *daqui.*" />
+            <Heading n="04" label="Serviços" id="servicos-title" text="O que sai *daqui.*" />
             <Reveal className="mt-10">
               <a href={BOOKSY_URL} target="_blank" rel="noopener noreferrer" className="group label inline-flex min-h-12 items-center gap-3 text-paper">
                 Ver horários e valores no Booksy
@@ -108,22 +114,45 @@ export function Services() {
                 <span className="sr-only">(abre em nova aba)</span>
               </a>
             </Reveal>
+            <div aria-hidden="true" className="relative mt-10 hidden aspect-[4/5] w-[min(100%,20rem)] lg:block">
+              <span className="absolute inset-0 border border-rule" />
+              <span className="label absolute inset-0 flex items-center justify-center px-6 text-center text-[0.8rem] text-mist">
+                Passe o mouse num serviço
+              </span>
+              {SERVICES.map((s, i) =>
+                s.cut ? (
+                  <span key={s.name} className={`service-peek grain absolute inset-0 overflow-hidden ${shown === i ? "is-on" : ""}`}>
+                    <Image src={cutById(s.cut).src} alt="" fill sizes="320px" className="object-cover" />
+                  </span>
+                ) : null
+              )}
+            </div>
           </div>
         </div>
-        <ol className="border-t border-rule lg:col-span-7">
+        <ol className="border-t border-rule lg:col-span-7" onPointerLeave={() => setShown(null)}>
           {SERVICES.map((s, i) => (
             <motion.li
               key={s.name}
               className="service-row relative border-b border-rule"
+              onPointerEnter={() => setShown(i)}
+              onFocus={() => setShown(i)}
+              onBlur={() => setShown(null)}
               initial={{ opacity: 0, y: 16 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true, margin: "0px 0px -8% 0px" }}
               transition={{ duration: mobile ? 0.5 : 0.7, ease: EASE, delay: i * 0.06 }}
             >
-              <a href={BOOKSY_URL} target="_blank" rel="noopener noreferrer" className="grid gap-2 py-7 md:grid-cols-[3rem_minmax(0,1fr)_minmax(0,1fr)] md:items-baseline md:gap-6">
-                <span className="label text-red-label">{String(i + 1).padStart(2, "0")}</span>
-                <span className="display text-[clamp(2rem,4vw,3.2rem)] text-paper">{s.name}</span>
-                <span className="text-base leading-relaxed text-paper/70 md:text-lg">{s.text}</span>
+              <a href={BOOKSY_URL} target="_blank" rel="noopener noreferrer" className="flex items-center gap-5 py-7">
+                <span className="grid flex-1 gap-2 md:grid-cols-[3rem_minmax(0,1fr)_minmax(0,1fr)] md:items-baseline md:gap-6">
+                  <span className="label text-red-label">{String(i + 1).padStart(2, "0")}</span>
+                  <span className="display text-[clamp(2rem,4vw,3.2rem)] text-paper">{s.name}</span>
+                  <span className="text-base leading-relaxed text-paper/70 md:text-lg">{s.text}</span>
+                </span>
+                {s.cut ? (
+                  <span className="grain relative aspect-[4/5] w-20 shrink-0 overflow-hidden sm:w-24 lg:hidden">
+                    <Image src={cutById(s.cut).src} alt="" fill sizes="96px" className="object-cover" />
+                  </span>
+                ) : null}
                 <span className="sr-only">Agendar no Booksy (abre em nova aba)</span>
               </a>
               <span aria-hidden="true" className="underline-draw absolute inset-x-0 -bottom-px h-[2px] bg-red" />
@@ -252,18 +281,31 @@ export function Location() {
   );
 }
 
-/** Closing call. */
+/** Closing call, with a cut beside it. */
 export function FinalCTA() {
+  const cut = cutById("degrade-barba");
   return (
     <section aria-labelledby="cta-title" className="relative overflow-hidden bg-ink">
-      <AlcateiaSymbol className="pointer-events-none absolute top-1/2 right-[-6%] w-[min(60vw,640px)] -translate-y-1/2 text-paper opacity-[0.05]" />
-      <div className="relative mx-auto max-w-[92rem] px-5 py-32 sm:px-10 lg:py-48">
-        <SplitTitle id="cta-title" text="Entre para a *Alcateia.*" accent="text-red-hot" className="max-w-[12ch] text-[clamp(3.6rem,11vw,10rem)] text-paper" />
-        <Reveal className="mt-12 flex flex-wrap items-center gap-3">
-          <BooksyButton />
-          <WhatsAppButton className="text-paper" />
-          <InstagramButton className="text-paper" />
-        </Reveal>
+      <AlcateiaSymbol className="pointer-events-none absolute top-1/2 left-[-10%] w-[min(60vw,640px)] -translate-y-1/2 text-paper opacity-[0.04]" />
+      <div className="relative mx-auto grid max-w-[92rem] gap-14 px-5 py-32 sm:px-10 lg:grid-cols-12 lg:items-center lg:py-44">
+        <div className="lg:col-span-7">
+          <SplitTitle id="cta-title" text="Entre para a *Alcateia.*" accent="text-red-hot" className="max-w-[12ch] text-[clamp(3.6rem,10vw,9rem)] text-paper" />
+          <Reveal className="mt-12 flex flex-wrap items-center gap-3">
+            <BooksyButton />
+            <WhatsAppButton className="text-paper" />
+            <InstagramButton className="text-paper" />
+          </Reveal>
+        </div>
+        <figure className="relative w-[min(78vw,22rem)] lg:col-span-4 lg:col-start-9 lg:w-full lg:max-w-[480px]">
+          <MaskImage className="grain relative aspect-[480/606]">
+            <Image src={cut.src} alt={cut.alt} fill sizes="(min-width:1024px) 30vw, 78vw" className="object-cover" />
+          </MaskImage>
+          <span aria-hidden="true" className="absolute top-0 bottom-0 -left-3 w-[3px] bg-red" />
+          <figcaption className="label mt-4 flex items-center justify-between text-[0.8rem] text-mist">
+            <span className="text-paper">{cut.caption}</span>
+            <span className="hidden sm:inline">Seu corte é o próximo</span>
+          </figcaption>
+        </figure>
       </div>
     </section>
   );

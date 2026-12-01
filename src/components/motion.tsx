@@ -7,7 +7,6 @@ import {
   useAnimationFrame,
   useInView,
   useMotionValue,
-  useReducedMotion,
   useScroll,
   useSpring,
   useTransform,
@@ -24,7 +23,7 @@ export function MotionProvider({ children }: { children: ReactNode }) {
   return <MotionConfig reducedMotion="user">{children}</MotionConfig>;
 }
 
-function useMedia(query: string) {
+export function useMedia(query: string) {
   return useSyncExternalStore(
     (onChange) => {
       const mql = window.matchMedia(query);
@@ -34,6 +33,14 @@ function useMedia(query: string) {
     () => window.matchMedia(query).matches,
     () => false
   );
+}
+
+/**
+ * Reduced-motion preference that is false during hydration (like the server
+ * render) and updates right after, so the markup never mismatches.
+ */
+export function usePrefersReducedMotion() {
+  return useMedia("(prefers-reduced-motion: reduce)");
 }
 
 /** Phones: shorter animations, no parallax, no cursor, no magnetic buttons. */
@@ -89,7 +96,7 @@ export function SplitTitle({
   /** colour of the *keyword*; use text-red-ink on light backgrounds */
   accent?: string;
 }) {
-  const reduce = useReducedMotion();
+  const reduce = usePrefersReducedMotion();
   const mobile = useIsMobile();
   const ref = useRef<HTMLHeadingElement>(null);
   const inView = useInView(ref, VIEW);
@@ -146,7 +153,7 @@ export function SplitTitle({
 export function SectionLabel({ n, children, tone = "dark" }: { n: number; children: ReactNode; tone?: "dark" | "light" }) {
   const ref = useRef<HTMLSpanElement>(null);
   const inView = useInView(ref, VIEW);
-  const reduce = useReducedMotion();
+  const reduce = usePrefersReducedMotion();
   useEffect(() => {
     const el = ref.current;
     if (!el || !inView || reduce) return;
@@ -172,7 +179,7 @@ export function SectionLabel({ n, children, tone = "dark" }: { n: number; childr
 
 /** Photo reveal: clip-path from the bottom while the image settles 1.1 → 1. */
 export function MaskImage({ children, delay = 0, className = "" }: { children: ReactNode; delay?: number; className?: string }) {
-  const reduce = useReducedMotion();
+  const reduce = usePrefersReducedMotion();
   const mobile = useIsMobile();
   const dur = mobile ? 0.6 : 0.9;
   return (
@@ -210,7 +217,7 @@ export function ReadingProgress() {
 
 /** Slow ribbon whose speed follows the scroll (faster while scrolling). */
 export function ScrollMarquee({ items }: { items: string[] }) {
-  const reduce = useReducedMotion();
+  const reduce = usePrefersReducedMotion();
   const mobile = useIsMobile();
   const base = useMotionValue(0);
   const { scrollY } = useScroll();
@@ -250,7 +257,7 @@ export function ScrollMarquee({ items }: { items: string[] }) {
 /** Small dot following the mouse; grows and shows the [data-cursor] label ("Ver", "Arraste"). */
 export function CustomCursor() {
   const desktop = useFinePointerDesktop();
-  const reduce = useReducedMotion();
+  const reduce = usePrefersReducedMotion();
   const x = useMotionValue(-100);
   const y = useMotionValue(-100);
   const sx = useSpring(x, { stiffness: 500, damping: 40, mass: 0.4 });
@@ -309,7 +316,7 @@ export function ToneShift({
   labelledBy?: string;
 }) {
   const ref = useRef<HTMLElement>(null);
-  const reduce = useReducedMotion();
+  const reduce = usePrefersReducedMotion();
   const { scrollYProgress } = useScroll({ target: ref, offset: ["start end", "start 25%"] });
   const bg = useTransform(scrollYProgress, [0, 0.7], [0, 1]);
   const content = useTransform(scrollYProgress, [0.45, 0.95], [0, 1]);

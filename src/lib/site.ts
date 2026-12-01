@@ -31,10 +31,10 @@ export const SINCE = 2017;
 
 /** Services, no prices: Booksy holds prices and slots. */
 export const SERVICES = [
-  { name: "Corte adulto", text: "Máquina, tesoura ou os dois. Do social ao degradê navalhado." },
-  { name: "Corte infantil", text: "Paciência de sobra e degradê de gente grande pros pequenos." },
-  { name: "Barba", text: "Desenho, toalha quente e navalha no contorno." },
-  { name: "Cabelo e barba", text: "Os dois no mesmo horário. Você sai pronto de uma vez." },
-  { name: "Acabamento", text: "Pezinho e contorno em dia entre um corte e outro." },
-  { name: "Sobrancelha", text: "Alinhada no detalhe, sem exagero." },
+  { name: "Corte adulto", text: "Máquina, tesoura ou os dois. Do social ao degradê navalhado.", cut: "degrade-detalhe" },
+  { name: "Corte infantil", text: "Paciência de sobra e degradê de gente grande pros pequenos.", cut: "corte-infantil" },
+  { name: "Barba", text: "Desenho, toalha quente e navalha no contorno.", cut: "barba-na-regua" },
+  { name: "Cabelo e barba", text: "Os dois no mesmo horário. Você sai pronto de uma vez.", cut: "cabelo-barba" },
+  { name: "Acabamento", text: "Pezinho e contorno em dia entre um corte e outro.", cut: "degrade-barba" },
+  { name: "Sobrancelha", text: "Alinhada no detalhe, sem exagero.", cut: null },
 ];

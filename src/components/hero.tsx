@@ -1,15 +1,16 @@
 "use client";
 
-import { motion, useMotionValue, useReducedMotion, useScroll, useSpring, useTransform } from "motion/react";
+import { motion, useInView, useMotionValue, useScroll, useSpring, useTransform } from "motion/react";
 import Image from "next/image";
-import { type CSSProperties, useEffect, useRef } from "react";
+import { type CSSProperties, useEffect, useRef, useState } from "react";
+import { HERO_CUTS } from "@/lib/cuts";
 import { formatScore, RATINGS } from "@/lib/ratings";
 import { SINCE } from "@/lib/site";
 import { SymbolHalf } from "./brand";
 import { BooksyButton, WhatsAppButton } from "./cta";
 import { CutText } from "./cut-text";
 import { StarIcon } from "./icons";
-import { useFinePointerDesktop } from "./motion";
+import { useFinePointerDesktop, usePrefersReducedMotion } from "./motion";
 
 const at = (s: number) => ({ "--at": s }) as CSSProperties;
 
@@ -21,7 +22,7 @@ const at = (s: number) => ({ "--at": s }) as CSSProperties;
  */
 export function Hero() {
   const ref = useRef<HTMLElement>(null);
-  const reduce = useReducedMotion();
+  const reduce = usePrefersReducedMotion();
   const desktop = useFinePointerDesktop();
   const live = !reduce;
 
@@ -79,7 +80,7 @@ export function Hero() {
         </div>
       </motion.div>
 
-      <div className="hero-body relative mx-auto grid min-h-svh max-w-[92rem] gap-10 px-5 pt-28 pb-28 sm:px-10 lg:grid-cols-12 lg:gap-0 lg:pb-20">
+      <div className="hero-body relative mx-auto grid min-h-svh max-w-[92rem] content-start gap-8 px-5 pt-24 pb-28 sm:content-normal sm:gap-10 sm:pt-28 sm:px-10 lg:grid-cols-12 lg:gap-0 lg:pb-20">
         <motion.div className="relative z-10 flex flex-col justify-end lg:col-span-7 lg:pr-12" style={live ? { y: titleY } : undefined}>
           <h1 id="hero-title" aria-label="Seu corte. Sua Alcateia." className="display text-[clamp(3.6rem,10.5vw,8.6rem)] text-paper">
             <span className="block">
@@ -112,24 +113,97 @@ export function Hero() {
         {/* the split line: the hero's divider */}
         <span aria-hidden="true" className="cut-line hx-divider absolute top-0 bottom-0 left-[58.4%] hidden w-[3px] origin-top lg:block" />
 
-        <motion.div className="relative lg:col-span-5 lg:pl-12" style={live ? { y: photoY } : undefined}>
-          <figure className="hx-frame grain relative aspect-[4/5] overflow-hidden lg:mt-10 lg:aspect-[3/4]" data-cursor="Ver">
-            <Image
-              src="/images/alcateia-site-equipe-tom-erika.webp"
-              alt="Tom e Érika, os irmãos que comandam a Barbearia Alcateia, na loja da Freguesia"
-              fill
-              preload
-              fetchPriority="high"
-              sizes="(min-width: 1024px) 34vw, 92vw"
-              className="photo object-cover object-[50%_35%]"
-            />
-          </figure>
-          <figcaption className="label mt-4 flex items-center justify-between text-mist">
-            <span>Tom e Érika</span>
-            <span>Desde {SINCE}</span>
-          </figcaption>
+        {/* phones: the cut comes first, so it is on screen with the headline */}
+        <motion.div className="relative order-first lg:order-none lg:col-span-5 lg:pl-12" style={live ? { y: photoY } : undefined}>
+          <HeroCuts />
         </motion.div>
       </div>
     </section>
+  );
+}
+
+const CYCLE_MS = 5200;
+
+/**
+ * The hero frame: a slow vertical stack of cut results, strongest first.
+ * Crossfade + a subtle zoom-out (hero.css). Pauses on hover, on focus and
+ * off-screen; with reduced motion it stays on the first photo, thumbnails
+ * still switch it.
+ */
+function HeroCuts() {
+  const [on, setOn] = useState(0);
+  const [hold, setHold] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  const visible = useInView(box, { margin: "0px 0px -20% 0px" });
+  const reduce = usePrefersReducedMotion();
+  const n = HERO_CUTS.length;
+
+  useEffect(() => {
+    if (reduce || hold || !visible) return;
+    const id = window.setTimeout(() => setOn((i) => (i + 1) % n), CYCLE_MS);
+    return () => window.clearTimeout(id);
+  }, [on, reduce, hold, visible, n]);
+
+  const cut = HERO_CUTS[on];
+  return (
+    <div
+      ref={box}
+      onPointerEnter={() => setHold(true)}
+      onPointerLeave={() => setHold(false)}
+      onFocus={() => setHold(true)}
+      onBlur={() => setHold(false)}
+    >
+      <figure className="hx-frame grain relative aspect-[5/4] overflow-hidden bg-ink-3 sm:aspect-[4/5] lg:mt-10 lg:aspect-[3/4]">
+        <a href="#cortes" data-cursor="Ver" className="hx-zoom absolute inset-0 block" aria-label="Ver os cortes">
+          {HERO_CUTS.map((c, i) => (
+            <Image
+              key={c.id}
+              src={c.src}
+              alt={i === on ? c.alt : ""}
+              aria-hidden={i === on ? undefined : true}
+              fill
+              preload={i === 0}
+              fetchPriority={i === 0 ? "high" : "low"}
+              sizes="(min-width: 1024px) 34vw, 92vw"
+              className={`hero-cut object-cover object-[50%_30%] ${i === on ? "is-on" : ""}`}
+            />
+          ))}
+        </a>
+        {/* the vertical stack: every cut in the cycle, the current one with its timer */}
+        <div className="absolute top-1/2 right-3 flex -translate-y-1/2 flex-col gap-1.5 sm:right-4 sm:gap-2" role="group" aria-label="Escolher corte">
+          {HERO_CUTS.map((c, i) => (
+            <button
+              key={c.id}
+              type="button"
+              onClick={() => setOn(i)}
+              aria-label={`Mostrar: ${c.caption}`}
+              aria-current={i === on ? "true" : undefined}
+              className={`hero-pick relative h-11 w-9 overflow-hidden sm:h-[4.5rem] sm:w-14 ${i === on ? "is-on" : ""}`}
+            >
+              <Image src={c.src} alt="" fill sizes="56px" className="object-cover" />
+              {i === on && !reduce ? (
+                <span
+                  key={`${on}-${hold}-${visible}`}
+                  aria-hidden="true"
+                  className="hero-pick-timer"
+                  style={{ animationDuration: `${CYCLE_MS}ms`, animationPlayState: hold || !visible ? "paused" : "running" }}
+                />
+              ) : null}
+            </button>
+          ))}
+        </div>
+      </figure>
+      <figcaption className="label mt-4 flex items-center justify-between text-mist">
+        <span className="flex items-center gap-3">
+          <span className="text-red-label tabular-nums">
+            {String(on + 1).padStart(2, "0")}/{String(n).padStart(2, "0")}
+          </span>
+          <span key={cut.id} className="hero-caption text-paper">
+            {cut.caption}
+          </span>
+        </span>
+        <span>Desde {SINCE}</span>
+      </figcaption>
+    </div>
   );
 }

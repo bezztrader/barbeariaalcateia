@@ -1,7 +1,8 @@
 "use client";
 
-import { motion, type MotionValue, useReducedMotion, useScroll, useTransform } from "motion/react";
+import { motion, type MotionValue, useScroll, useTransform } from "motion/react";
 import { useRef } from "react";
+import { usePrefersReducedMotion } from "./motion";
 
 const TEXT =
   "Em *2017* a gente abriu a porta na *Freguesia* com uma ideia: corte bem feito, papo bom e cliente que vira da casa. *Nove* anos depois, o espaço evoluiu, a técnica evoluiu e o cuidado continua o mesmo. Metade *tradição*, metade *atitude*. Isso é a *Alcateia.*";
@@ -21,7 +22,7 @@ function Word({ word, key_, p, range }: { word: string; key_: boolean; p: Motion
 /** 01 · Manifesto: words go from grey to white, keywords to red, as you scroll. */
 export function Manifesto() {
   const ref = useRef<HTMLDivElement>(null);
-  const reduce = useReducedMotion();
+  const reduce = usePrefersReducedMotion();
   const { scrollYProgress } = useScroll({ target: ref, offset: ["start 80%", "end 45%"] });
   const words = TEXT.split(" ");
   const plain = TEXT.replace(/\*/g, "");

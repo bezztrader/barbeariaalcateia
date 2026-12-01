@@ -22,7 +22,8 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 */
 // Adapted from the Kokonut UI "Lightbox Grid" (21st.dev): PT-BR labels,
-// Zero Oito palette, bottom-up reveal; the open photo expands from its slot.
+// Alcateia palette; the open photo expands from its slot. The grid itself now
+// lives in cuts.tsx: this file is the lightbox, used through useLightbox().
 "use client";
 
 import {
@@ -45,20 +46,11 @@ import {
   useState,
 } from "react";
 import { createPortal } from "react-dom";
-export interface Work {
-  id: string;
-  src: string;
-  video?: string;
-  alt: string;
-  caption: string;
-  width: number;
-  height: number;
-}
-import { useIsMobile } from "./motion";
+import type { Cut } from "@/lib/cuts";
+import { BOOKSY_URL, INSTAGRAM_URL } from "@/lib/site";
+import { ArrowIcon, InstagramIcon } from "./icons";
 
-// Revealed from the bottom edge up.
-const WIPE_HIDDEN = "inset(100% 0% 0% 0%)";
-const WIPE_SHOWN = "inset(0% 0% 0% 0%)";
+type Work = Cut;
 
 const EASE: [number, number, number, number] = [0.23, 1, 0.32, 1];
 const OPEN = { type: "spring", duration: 0.5, bounce: 0.12 } as const;
@@ -66,7 +58,7 @@ const CLOSE = { type: "spring", duration: 0.42, bounce: 0.08 } as const;
 const SETTLE = { type: "spring", duration: 0.35, bounce: 0.2 } as const;
 const MARGIN = 48;
 const MARGIN_SMALL = 12;
-const CAPTION_ROOM = 56;
+const CAPTION_ROOM = 132; // caption + "Quero esse corte" under the photo
 const OPEN_RADIUS = 4;
 const DISMISS_DISTANCE = 110;
 const DISMISS_SPEED = 0.55;
@@ -176,7 +168,6 @@ interface ViewerProps {
   alpha: MotionValue<number>;
   fade: MotionValue<number>;
   settled: boolean;
-  playVideo: boolean;
   onClose: (velocity?: { x: number; y: number }) => void;
   onStep: (direction: 1 | -1) => void;
 }
@@ -192,7 +183,6 @@ function Viewer({
   alpha,
   fade,
   settled,
-  playVideo,
   onClose,
   onStep,
 }: ViewerProps) {
@@ -294,7 +284,7 @@ function Viewer({
       onStep(-1);
     } else if (event.key === "Tab") {
       const focusable = Array.from(
-        dialogRef.current?.querySelectorAll<HTMLButtonElement>("button:not(:disabled)") ?? []
+        dialogRef.current?.querySelectorAll<HTMLElement>("button:not(:disabled), a[href]") ?? []
       );
       const first = focusable[0];
       const last = focusable.at(-1);
@@ -353,25 +343,11 @@ function Viewer({
           sizes="100vw"
           width={work.width}
         />
-        {work.video && playVideo ? (
-          <video
-            key={work.video}
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0 h-full w-full object-cover"
-            src={work.video}
-            poster={work.src}
-            autoPlay
-            loop
-            muted
-            playsInline
-            preload="auto"
-          />
-        ) : null}
       </motion.div>
 
       <motion.div className="pointer-events-none absolute inset-0" style={{ opacity: fade }}>
         <div className="pointer-events-auto absolute top-3 right-3 flex items-center gap-3 sm:top-4 sm:right-4">
-          <span className="text-sm text-[var(--bone-dim)] tabular-nums">
+          <span className="text-sm text-mist tabular-nums">
             {index + 1} / {works.length}
           </span>
           <IconButton buttonRef={closeRef} label="Fechar" onClick={() => onClose()}>
@@ -394,25 +370,50 @@ function Viewer({
         >
           <Chevron />
         </IconButton>
-        <p
-          className="absolute inset-x-4 text-center text-sm font-semibold tracking-wider text-[var(--bone)] uppercase"
-          style={{ top: rect.top + rect.height + 18 }}
+        <div
+          className="pointer-events-auto absolute inset-x-4 flex flex-col items-center gap-3 text-center"
+          style={{ top: rect.top + rect.height + 14 }}
         >
-          {work.caption}
-        </p>
+          <p className="label text-paper">{work.caption}</p>
+          <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-1">
+            <a
+              href={BOOKSY_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="btn-cut btn-red label inline-flex min-h-12 items-center gap-3 px-5 text-[0.9rem] tracking-[0.16em]"
+            >
+              Quero esse corte
+              <ArrowIcon className="size-4" />
+              <span className="sr-only">(agendar no Booksy, abre em nova aba)</span>
+            </a>
+            <a
+              href={INSTAGRAM_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="label inline-flex min-h-12 items-center gap-2 text-[0.8rem] text-paper/80 underline decoration-red underline-offset-4 hover:text-paper"
+            >
+              <InstagramIcon className="size-4" />
+              Ver mais no Instagram
+              <span className="sr-only">(abre em nova aba)</span>
+            </a>
+          </div>
+        </div>
       </motion.div>
     </div>
   );
 }
 
-export function WorkGallery({ works }: { works: Work[] }) {
+/**
+ * Lightbox for a list of cuts. `thumbRef(i)` goes on each opener so the photo
+ * can expand from and collapse back into its slot; `open(i)` shows it.
+ */
+export function useLightbox(works: Work[]) {
   const [active, setActive] = useState<number | null>(null);
   const [rect, setRect] = useState<Rect | null>(null);
   const [settled, setSettled] = useState(false);
   const [closing, setClosing] = useState(false);
-  const thumbs = useRef<(HTMLButtonElement | null)[]>([]);
+  const thumbs = useRef<(HTMLElement | null)[]>([]);
   const reduceMotion = useReducedMotion();
-  const mobile = useIsMobile();
   const x = useMotionValue(0);
   const y = useMotionValue(0);
   const scale = useMotionValue(1);
@@ -471,7 +472,7 @@ export function WorkGallery({ works }: { works: Work[] }) {
       if (active === null || !rect || closing) return;
       setClosing(true);
       const index = active;
-      thumbs.current[index]?.scrollIntoView({ behavior: "instant", block: "nearest", inline: "nearest" });
+      // no scrollIntoView: in the pinned strip the slot moves by transform, not scroll
       const to = frameFor(index, rect);
       const finish = () => {
         setActive(null);
@@ -533,74 +534,33 @@ export function WorkGallery({ works }: { works: Work[] }) {
     };
   }, [active, works]);
 
-  return (
-    <>
-      <ul className="works">
-        {works.map((work, index) => (
-          <motion.li
-            className="works-item"
-            key={work.id}
-            // bottom-up reveal, staggered across each row
-            initial={reduceMotion ? { opacity: 0 } : { clipPath: WIPE_HIDDEN }}
-            whileInView={reduceMotion ? { opacity: 1 } : { clipPath: WIPE_SHOWN }}
-            viewport={{ once: true, margin: "0px 0px -10% 0px" }}
-            transition={{ duration: mobile ? 0.55 : 0.85, ease: [0.22, 1, 0.36, 1], delay: (index % 4) * 0.1 }}
-          >
-            <button
-              aria-label={work.video ? `Vídeo: ${work.caption}` : `Ampliar: ${work.caption}`}
-              className="works-thumb group"
-              data-cursor
-              onClick={() => open(index)}
-              ref={(node) => {
-                thumbs.current[index] = node;
-              }}
-              style={{ opacity: active === index ? 0 : 1 }}
-              type="button"
-            >
-              {/* settles from 1.1 to 1 as the clip opens */}
-              <motion.span
-                className="absolute inset-0 block"
-                initial={{ scale: 1.1 }}
-                whileInView={{ scale: 1 }}
-                viewport={{ once: true, margin: "0px 0px -10% 0px" }}
-                transition={{ duration: mobile ? 0.7 : 1, ease: [0.22, 1, 0.36, 1], delay: (index % 4) * 0.1 }}
-              >
-                <Image
-                  alt={work.alt}
-                  className="h-full w-full object-cover transition-transform duration-500 ease-[cubic-bezier(.16,1,.3,1)] group-hover:scale-[1.03]"
-                  draggable={false}
-                  fill
-                  sizes="(min-width: 1024px) 360px, 50vw"
-                  src={work.src}
-                />
-              </motion.span>
-              <span aria-hidden="true" className="works-shade" />
-              {work.video ? <span className="works-reel">Vídeo</span> : null}
-            </button>
-            <p className="works-caption">{work.caption}</p>
-          </motion.li>
-        ))}
-      </ul>
-      {active !== null && rect
-        ? createPortal(
-            <Viewer
-              alpha={alpha}
-              clip={clip}
-              fade={fade}
-              works={works}
-              index={active}
-              onClose={close}
-              onStep={step}
-              rect={rect}
-              scale={scale}
-              settled={settled && !closing}
-              playVideo={settled && !closing && !reduceMotion}
-              x={x}
-              y={y}
-            />,
-            document.body
-          )
-        : null}
-    </>
+  const thumbRef = useCallback(
+    (index: number) => (node: HTMLElement | null) => {
+      thumbs.current[index] = node;
+    },
+    []
   );
+
+  const viewer =
+    active !== null && rect && works[active]
+      ? createPortal(
+          <Viewer
+            alpha={alpha}
+            clip={clip}
+            fade={fade}
+            works={works}
+            index={active}
+            onClose={close}
+            onStep={step}
+            rect={rect}
+            scale={scale}
+            settled={settled && !closing}
+            x={x}
+            y={y}
+          />,
+          document.body
+        )
+      : null;
+
+  return { open, thumbRef, active, viewer };
 }
